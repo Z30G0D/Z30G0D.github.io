@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import html
+from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -61,3 +64,116 @@ def parse_feed(xml_text: str) -> list[Post]:
     posts = list(found.values())
     posts.sort(key=lambda post: post.published, reverse=True)
     return posts
+
+
+ALLOWED = {
+    "p",
+    "br",
+    "strong",
+    "em",
+    "a",
+    "ol",
+    "li",
+    "h3",
+    "h4",
+    "hr",
+    "pre",
+    "figure",
+    "figcaption",
+    "img",
+}
+VOID = {"br", "hr", "img"}
+SKIP_CONTENT = {"script", "style"}
+TRACKING_PARAMS = {
+    "source",
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_content",
+    "utm_term",
+}
+
+
+def strip_tracking(href: str) -> str:
+    parts = urlsplit(href)
+    query = [
+        (key, value)
+        for key, value in parse_qsl(parts.query, keep_blank_values=True)
+        if key not in TRACKING_PARAMS
+    ]
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+
+
+def image_sources(html_text: str) -> list[str]:
+    found: list[str] = []
+
+    class Collector(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            if tag.lower() != "img":
+                return
+            for key, value in attrs:
+                if key.lower() == "src" and value:
+                    found.append(value)
+
+    Collector(convert_charrefs=True).feed(html_text)
+    return found
+
+
+class _Cleaner(HTMLParser):
+    def __init__(self, image_srcs: dict[str, str]) -> None:
+        super().__init__(convert_charrefs=True)
+        self.image_srcs = image_srcs
+        self.parts: list[str] = []
+        self.skip_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        tag = tag.lower()
+        if self.skip_depth:
+            if tag in SKIP_CONTENT:
+                self.skip_depth += 1
+            return
+        if tag in SKIP_CONTENT:
+            self.skip_depth = 1
+            return
+        if tag not in ALLOWED:
+            return
+        attr_map = {key.lower(): value for key, value in attrs}
+        if tag == "a":
+            href = strip_tracking(attr_map.get("href", ""))
+            self.parts.append(f'<a href="{html.escape(href, quote=True)}">')
+            return
+        if tag == "img":
+            src = attr_map.get("src", "")
+            if src not in self.image_srcs:
+                raise FeedImportError(f"missing image mapping for {src}")
+            new_src = self.image_srcs[src]
+            alt = attr_map.get("alt")
+            if alt is None:
+                self.parts.append(f'<img src="{html.escape(new_src, quote=True)}">')
+            else:
+                self.parts.append(
+                    f'<img src="{html.escape(new_src, quote=True)}" alt="{html.escape(alt, quote=True)}">'
+                )
+            return
+        self.parts.append(f"<{tag}>")
+
+    def handle_endtag(self, tag):
+        tag = tag.lower()
+        if tag in SKIP_CONTENT and self.skip_depth:
+            self.skip_depth -= 1
+            return
+        if self.skip_depth or tag in VOID or tag not in ALLOWED:
+            return
+        self.parts.append(f"</{tag}>")
+
+    def handle_data(self, data):
+        if self.skip_depth:
+            return
+        self.parts.append(html.escape(data))
+
+
+def clean_article(html_text: str, image_srcs: dict[str, str]) -> str:
+    cleaner = _Cleaner(image_srcs)
+    cleaner.feed(html_text)
+    cleaner.close()
+    return "".join(cleaner.parts)

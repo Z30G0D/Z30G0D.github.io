@@ -4,7 +4,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from import_medium import FeedImportError, format_date, parse_feed
+from import_medium import (
+    FeedImportError,
+    clean_article,
+    format_date,
+    image_sources,
+    parse_feed,
+)
 
 
 TITLES = {
@@ -89,6 +95,52 @@ class ParseFeedTest(unittest.TestCase):
     def test_malformed_xml_raises(self):
         with self.assertRaises(FeedImportError):
             parse_feed("<rss")
+
+
+class CleanArticleTest(unittest.TestCase):
+    def test_unwraps_unknown_tags_and_drops_script(self):
+        raw = '<div><p>Hello <strong>there</strong></p><script>alert(1)</script><p class="x">Next</p></div>'
+        self.assertEqual(
+            clean_article(raw, {}),
+            "<p>Hello <strong>there</strong></p><p>Next</p>",
+        )
+
+    def test_strips_tracking_and_keeps_other_query_keys(self):
+        raw = '<a href="https://example.com/post?source=rss-1&keep=2">Link</a>'
+        self.assertEqual(
+            clean_article(raw, {}),
+            '<a href="https://example.com/post?keep=2">Link</a>',
+        )
+
+    def test_drops_source_when_it_is_the_only_query_key(self):
+        raw = '<a href="https://example.com/post?source=rss-1">Link</a>'
+        self.assertEqual(
+            clean_article(raw, {}),
+            '<a href="https://example.com/post">Link</a>',
+        )
+
+    def test_rewrites_figure_image(self):
+        raw = '<figure><img src="https://cdn.example/a.png" alt="chart"><figcaption>Cap</figcaption></figure>'
+        got = clean_article(raw, {"https://cdn.example/a.png": "../images/partial-correlation/01.png"})
+        self.assertEqual(
+            got,
+            '<figure><img src="../images/partial-correlation/01.png" alt="chart"><figcaption>Cap</figcaption></figure>',
+        )
+
+    def test_missing_image_mapping_raises(self):
+        with self.assertRaises(FeedImportError):
+            clean_article('<img src="https://cdn.example/a.png">', {})
+
+    def test_keeps_code_lists_and_headings(self):
+        raw = "<ol><li>One</li></ol><pre>x = 1</pre><hr><br><h3>H</h3><h4>S</h4><em>e</em>"
+        self.assertEqual(clean_article(raw, {}), raw)
+
+    def test_image_sources_keep_document_order_and_repeats(self):
+        raw = '<p><img src="https://cdn.example/a.png"></p><img src="https://cdn.example/a.png"><img src="https://cdn.example/b">'
+        self.assertEqual(
+            image_sources(raw),
+            ["https://cdn.example/a.png", "https://cdn.example/a.png", "https://cdn.example/b"],
+        )
 
 
 if __name__ == "__main__":
