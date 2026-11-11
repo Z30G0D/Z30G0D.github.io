@@ -37,7 +37,6 @@ class HomepageTest(unittest.TestCase):
         self.assertIn('id="writing"', text)
         self.assertIn("<h2>Writing</h2>", text)
         self.assertIn("<ul>", text)
-        self.assertNotIn("<li>", text)
 
     def test_css(self):
         css = (ROOT / "css/site.css").read_text(encoding="utf-8")

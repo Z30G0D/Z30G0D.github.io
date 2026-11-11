@@ -150,6 +150,15 @@ class CleanArticleTest(unittest.TestCase):
             ["https://cdn.example/a.png", "https://cdn.example/a.png", "https://cdn.example/b"],
         )
 
+    def test_drops_medium_stat_tracking_image(self):
+        cdn = "https://cdn-images-1.medium.com/max/522/1*chart.png"
+        stat = "https://medium.com/_/stat?event=post.clientViewed&referrerSource=full_rss&postId=c7feffa9b88e"
+        raw = f'<img src="{cdn}" alt="chart"><img src="{stat}" width="1" height="1" alt="">'
+        got = clean_article(raw, {cdn: "../images/partial-correlation/01.png"})
+        self.assertEqual(got, '<img src="../images/partial-correlation/01.png" alt="chart">')
+        self.assertNotIn("medium.com/_/stat", got)
+        self.assertEqual(image_sources(raw), [cdn])
+
 
 class RenderTest(unittest.TestCase):
     def post(self):

@@ -108,6 +108,10 @@ def strip_tracking(href: str) -> str:
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
 
 
+def is_stat_image(src: str) -> bool:
+    return "medium.com/_/stat" in src
+
+
 def image_sources(html_text: str) -> list[str]:
     found: list[str] = []
 
@@ -116,7 +120,7 @@ def image_sources(html_text: str) -> list[str]:
             if tag.lower() != "img":
                 return
             for key, value in attrs:
-                if key.lower() == "src" and value:
+                if key.lower() == "src" and value and not is_stat_image(value):
                     found.append(value)
 
     Collector(convert_charrefs=True).feed(html_text)
@@ -148,6 +152,8 @@ class _Cleaner(HTMLParser):
             return
         if tag == "img":
             src = attr_map.get("src", "")
+            if is_stat_image(src):
+                return
             if src not in self.image_srcs:
                 raise FeedImportError(f"missing image mapping for {src}")
             new_src = self.image_srcs[src]
