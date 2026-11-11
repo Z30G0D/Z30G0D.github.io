@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
@@ -10,7 +11,10 @@ from import_medium import (
     Post,
     clean_article,
     format_date,
+    image_extension,
     image_sources,
+    import_posts,
+    load_index,
     parse_feed,
     render_post,
     replace_writing_list,
@@ -189,6 +193,80 @@ class RenderTest(unittest.TestCase):
     def test_missing_writing_list_raises(self):
         with self.assertRaises(FeedImportError):
             replace_writing_list("<p>no list</p>", [self.post()])
+
+
+class ImportPostsTest(unittest.TestCase):
+    def test_image_extension(self):
+        self.assertEqual(image_extension("https://cdn.example/a.png", None), "png")
+        self.assertEqual(image_extension("https://cdn.example/a.JPG", None), "jpg")
+        self.assertEqual(image_extension("https://cdn.example/a", "image/jpeg; charset=binary"), "jpg")
+        with self.assertRaises(FeedImportError):
+            image_extension("https://cdn.example/a", "text/html")
+
+    def test_writes_files_after_every_image_downloads(self):
+        calls = []
+
+        def fetch(url):
+            calls.append(url)
+            if url.endswith("/b"):
+                return b"jpeg-bytes", "image/jpeg"
+            return b"png-bytes", "image/png"
+
+        items = five_items("<p>ok</p>")
+        items[0] = item(
+            TITLES["partial-correlation"][0],
+            TITLES["partial-correlation"][1],
+            '<img src="http://img.test/a.png"><img src="http://img.test/a.png"><img src="http://img.test/b">',
+        )
+        index = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            import_posts(feed_xml(items), index, fetch, root)
+            page = (root / "posts" / "partial-correlation.html").read_text(encoding="utf-8")
+            self.assertEqual(page.count("../images/partial-correlation/01.png"), 2)
+            self.assertIn("../images/partial-correlation/02.jpg", page)
+            self.assertEqual((root / "images" / "partial-correlation" / "01.png").read_bytes(), b"png-bytes")
+            self.assertEqual((root / "images" / "partial-correlation" / "02.jpg").read_bytes(), b"jpeg-bytes")
+            self.assertEqual(calls, ["http://img.test/a.png", "http://img.test/b"])
+            written = (root / "index.html").read_text(encoding="utf-8")
+            self.assertIn("Tomer Nahshon. This paragraph is a placeholder.", written)
+            self.assertIn('href="https://github.com/Z30G0D/japanese_vq_vae"', written)
+            self.assertIn(
+                '<a href="posts/partial-correlation.html">Partial Correlation Vs. Conditional Mutual Information</a> 9 Apr 2020',
+                written,
+            )
+            self.assertLess(
+                written.index("posts/partial-correlation.html"),
+                written.index("posts/object-detection.html"),
+            )
+            for slug in TITLES:
+                self.assertTrue((root / "posts" / f"{slug}.html").is_file())
+
+    def test_failed_download_writes_nothing(self):
+        def fetch(url):
+            raise OSError("down")
+
+        items = five_items("<p>ok</p>")
+        items[0] = item(
+            TITLES["partial-correlation"][0],
+            TITLES["partial-correlation"][1],
+            '<img src="http://img.test/a.png">',
+        )
+        index = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index.html").write_text(index, encoding="utf-8")
+            with self.assertRaises(FeedImportError):
+                import_posts(feed_xml(items), index, fetch, root)
+            self.assertEqual((root / "index.html").read_text(encoding="utf-8"), index)
+            self.assertFalse((root / "posts").exists())
+            self.assertFalse((root / "images").exists())
+
+    def test_missing_index_raises(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(FeedImportError) as caught:
+                load_index(Path(directory))
+            self.assertEqual(str(caught.exception), "index.html is missing")
 
 
 if __name__ == "__main__":

@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import html
 import re
+import urllib.request
+from collections.abc import Callable
 from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
+from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -222,3 +225,85 @@ def replace_writing_list(index_html: str, posts: list[Post]) -> str:
     if count != 1:
         raise FeedImportError("writing list not found")
     return updated
+
+
+MEDIUM_FEED_URL = "https://medium.com/feed/@tomernahshon"
+
+IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+IMAGE_TYPES = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/gif": "gif",
+    "image/webp": "webp",
+}
+
+Fetch = Callable[[str], tuple[bytes, str | None]]
+
+
+def image_extension(url: str, content_type: str | None) -> str:
+    ext = PurePosixPath(urlsplit(url).path).suffix.lower().lstrip(".")
+    if ext in IMAGE_EXTENSIONS:
+        return ext
+    if content_type:
+        mime = content_type.split(";", 1)[0].strip().lower()
+        if mime in IMAGE_TYPES:
+            return IMAGE_TYPES[mime]
+    raise FeedImportError(f"unsupported image type for {url}")
+
+
+def load_index(root: Path) -> str:
+    path = root / "index.html"
+    if not path.is_file():
+        raise FeedImportError("index.html is missing")
+    return path.read_text(encoding="utf-8")
+
+
+def import_posts(feed_xml: str, index_html: str, fetch: Fetch, root: Path) -> None:
+    posts = parse_feed(feed_xml)
+    files: dict[str, bytes] = {}
+    articles: list[tuple[Post, str]] = []
+    for post in posts:
+        mapping: dict[str, str] = {}
+        number = 0
+        for src in image_sources(post.html):
+            if src in mapping:
+                continue
+            number += 1
+            try:
+                data, content_type = fetch(src)
+            except FeedImportError:
+                raise
+            except Exception as exc:
+                raise FeedImportError(f"image failed: {src}") from exc
+            ext = image_extension(src, content_type)
+            relative = f"images/{post.slug}/{number:02d}.{ext}"
+            mapping[src] = f"../{relative}"
+            files[relative] = data
+        articles.append((post, clean_article(post.html, mapping)))
+    new_index = replace_writing_list(index_html, posts)
+    for relative, data in files.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    for post, article in articles:
+        path = root / "posts" / f"{post.slug}.html"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(render_post(post, article), encoding="utf-8")
+    (root / "index.html").write_text(new_index, encoding="utf-8")
+
+
+def fetch_url(url: str) -> tuple[bytes, str | None]:
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return response.read(), response.headers.get("Content-Type")
+
+
+def main() -> None:
+    root = Path(__file__).resolve().parents[1]
+    index_html = load_index(root)
+    feed_bytes, _content_type = fetch_url(MEDIUM_FEED_URL)
+    import_posts(feed_bytes.decode("utf-8"), index_html, fetch_url, root)
+
+
+if __name__ == "__main__":
+    main()
