@@ -237,7 +237,7 @@ IMAGE_TYPES = {
     "image/webp": "webp",
 }
 
-Fetch = Callable[[str], tuple[bytes, str | None]]
+Fetch = Callable[[str], tuple]
 
 
 def image_extension(url: str, content_type: str | None) -> str:
