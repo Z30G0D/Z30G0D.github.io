@@ -1,15 +1,19 @@
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from import_medium import (
     FeedImportError,
+    Post,
     clean_article,
     format_date,
     image_sources,
     parse_feed,
+    render_post,
+    replace_writing_list,
 )
 
 
@@ -141,6 +145,50 @@ class CleanArticleTest(unittest.TestCase):
             image_sources(raw),
             ["https://cdn.example/a.png", "https://cdn.example/a.png", "https://cdn.example/b"],
         )
+
+
+class RenderTest(unittest.TestCase):
+    def post(self):
+        return Post(
+            "Partial Correlation Vs. Conditional Mutual Information",
+            datetime(2020, 4, 9, tzinfo=timezone.utc),
+            "partial-correlation",
+            "<p>ok</p>",
+        )
+
+    def test_render_post_document(self):
+        page = render_post(self.post(), "<p>Hello</p>")
+        self.assertIn("<title>Partial Correlation Vs. Conditional Mutual Information</title>", page)
+        self.assertIn('href="../css/site.css"', page)
+        self.assertIn('<a href="../index.html">Tomer Nahshon</a>', page)
+        self.assertIn('<a href="https://github.com/Z30G0D">GitHub</a>', page)
+        self.assertLess(
+            page.index('<a href="../index.html">Tomer Nahshon</a>'),
+            page.index('<a href="https://github.com/Z30G0D">GitHub</a>'),
+        )
+        self.assertIn("<h1>Partial Correlation Vs. Conditional Mutual Information</h1>", page)
+        self.assertIn("<p>9 Apr 2020</p>", page)
+        self.assertIn("<article>\n<p>Hello</p>\n    </article>", page)
+
+    def test_replace_writing_list(self):
+        index = """<section id="bio"><p>Tomer Nahshon. This paragraph is a placeholder.</p></section>
+    <section id="writing">
+      <h2>Writing</h2>
+      <ul>
+      </ul>
+    </section>"""
+        updated = replace_writing_list(index, [self.post()])
+        self.assertIn("Tomer Nahshon. This paragraph is a placeholder.", updated)
+        self.assertIn("<h2>Writing</h2>", updated)
+        self.assertIn(
+            '<li><a href="posts/partial-correlation.html">Partial Correlation Vs. Conditional Mutual Information</a> 9 Apr 2020</li>',
+            updated,
+        )
+        self.assertNotIn("<ul>\n      </ul>", updated)
+
+    def test_missing_writing_list_raises(self):
+        with self.assertRaises(FeedImportError):
+            replace_writing_list("<p>no list</p>", [self.post()])
 
 
 if __name__ == "__main__":

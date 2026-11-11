@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import html
+import re
 from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -177,3 +178,47 @@ def clean_article(html_text: str, image_srcs: dict[str, str]) -> str:
     cleaner.feed(html_text)
     cleaner.close()
     return "".join(cleaner.parts)
+
+
+def render_post(post: Post, article_html: str) -> str:
+    title = html.escape(post.title)
+    date = html.escape(format_date(post.published))
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{title}</title>
+  <link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+  <header>
+    <a href="../index.html">Tomer Nahshon</a>
+    <a href="https://github.com/Z30G0D">GitHub</a>
+  </header>
+  <main>
+    <h1>{title}</h1>
+    <p>{date}</p>
+    <article>
+{article_html}
+    </article>
+  </main>
+</body>
+</html>
+"""
+
+
+def replace_writing_list(index_html: str, posts: list[Post]) -> str:
+    lines = ["<ul>"]
+    for post in posts:
+        title = html.escape(post.title)
+        lines.append(
+            f'<li><a href="posts/{post.slug}.html">{title}</a> {format_date(post.published)}</li>'
+        )
+    lines.append("</ul>")
+    replacement = "\n".join(lines)
+    pattern = r'(<section id="writing">.*?<h2>Writing</h2>\s*)<ul>.*?</ul>'
+    updated, count = re.subn(pattern, lambda match: match.group(1) + replacement, index_html, count=1, flags=re.S)
+    if count != 1:
+        raise FeedImportError("writing list not found")
+    return updated
