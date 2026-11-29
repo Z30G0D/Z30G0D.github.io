@@ -16,7 +16,19 @@ class HomepageTest(unittest.TestCase):
             text.index('<a href="https://github.com/Z30G0D">GitHub</a>'),
         )
         self.assertIn("<h2>Bio</h2>", text)
-        self.assertIn("<p>Tomer Nahshon. This paragraph is a placeholder.</p>", text)
+        bio = (
+            "<p>I work on machine learning and computer vision, including bioacoustics with Deep Voice. "
+            "With Deep Voice, I was on the team that won the jury award and placed second at BioDCASE 2026 "
+            "for detecting Antarctic whale calls, and the code is open source.</p>"
+        )
+        self.assertIn(bio, text)
+        self.assertNotIn("This paragraph is a placeholder.", text)
+        contact = (
+            '<p><a href="https://github.com/Z30G0D">GitHub</a> '
+            '<a href="https://www.linkedin.com/in/tomer-nahshon-152030144/">LinkedIn</a></p>'
+        )
+        self.assertIn(contact, text)
+        self.assertLess(text.index(bio), text.index(contact))
         self.assertIn("<h2>Projects</h2>", text)
         self.assertIn(
             '<a href="https://github.com/Z30G0D/japanese_vq_vae">japanese_vq_vae</a>',

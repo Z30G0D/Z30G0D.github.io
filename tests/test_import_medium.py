@@ -238,7 +238,7 @@ class ImportPostsTest(unittest.TestCase):
             self.assertEqual((root / "images" / "partial-correlation" / "02.jpg").read_bytes(), b"jpeg-bytes")
             self.assertEqual(calls, ["http://img.test/a.png", "http://img.test/b"])
             written = (root / "index.html").read_text(encoding="utf-8")
-            self.assertIn("Tomer Nahshon. This paragraph is a placeholder.", written)
+            self.assertIn("I work on machine learning and computer vision, including bioacoustics with Deep Voice.", written)
             self.assertIn('href="https://github.com/Z30G0D/japanese_vq_vae"', written)
             self.assertIn(
                 '<a href="posts/partial-correlation.html">Partial Correlation Vs. Conditional Mutual Information</a> 9 Apr 2020',

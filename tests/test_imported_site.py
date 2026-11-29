@@ -36,7 +36,10 @@ POSTS = [
 class ImportedSiteTest(unittest.TestCase):
     def test_homepage_lists_posts_newest_first(self):
         index = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertIn("<p>Tomer Nahshon. This paragraph is a placeholder.</p>", index)
+        self.assertIn(
+            "<p>I work on machine learning and computer vision, including bioacoustics with Deep Voice. With Deep Voice, I was on the team that won the jury award and placed second at BioDCASE 2026 for detecting Antarctic whale calls, and the code is open source.</p>",
+            index,
+        )
         self.assertIn('href="https://github.com/Z30G0D/japanese_vq_vae"', index)
         self.assertIn('href="https://github.com/Z30G0D/chicken_simulator"', index)
         positions = []
