@@ -218,19 +218,24 @@ def render_post(post: Post, article_html: str) -> str:
 
 
 def replace_writing_list(index_html: str, posts: list[Post]) -> str:
-    lines = ["<ul>"]
+    post_lines = []
     for post in posts:
         title = html.escape(post.title)
-        lines.append(
+        post_lines.append(
             f'<li><a href="posts/{post.slug}.html">{title}</a> {format_date(post.published)}</li>'
         )
-    lines.append("</ul>")
-    replacement = "\n".join(lines)
-    pattern = r'(<section id="writing">.*?<h2>Writing</h2>\s*)<ul>.*?</ul>'
-    updated, count = re.subn(pattern, lambda match: match.group(1) + replacement, index_html, count=1, flags=re.S)
-    if count != 1:
+    pattern = r'(<section id="(?:writing|blog)">.*?<h2>(?:Writing|Blog)</h2>\s*)<ul>(.*?)</ul>'
+    match = re.search(pattern, index_html, flags=re.S)
+    if match is None:
         raise FeedImportError("writing list not found")
-    return updated
+    kept = [
+        item
+        for item in re.findall(r"<li>.*?</li>", match.group(2), flags=re.S)
+        if 'href="posts/' not in item
+    ]
+    lines = ["<ul>", *kept, *post_lines, "</ul>"]
+    replacement = match.group(1) + "\n".join(lines)
+    return index_html[: match.start()] + replacement + index_html[match.end() :]
 
 
 MEDIUM_FEED_URL = "https://medium.com/feed/@tomernahshon"

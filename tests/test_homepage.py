@@ -8,14 +8,19 @@ class HomepageTest(unittest.TestCase):
     def test_shell(self):
         text = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn("<title>Tomer Nahshon</title>", text)
-        self.assertIn('href="css/site.css"', text)
+        self.assertIn('href="css/site.css?v=3"', text)
         self.assertIn('<a href="index.html">Tomer Nahshon</a>', text)
         self.assertIn('<a href="https://github.com/Z30G0D">GitHub</a>', text)
         self.assertLess(
             text.index('<a href="index.html">Tomer Nahshon</a>'),
             text.index('<a href="https://github.com/Z30G0D">GitHub</a>'),
         )
+        self.assertIn('<img class="portrait" src="images/tomer.jpg" alt="Tomer Nahshon">', text)
         self.assertIn("<h2>Bio</h2>", text)
+        self.assertLess(
+            text.index('<img class="portrait" src="images/tomer.jpg" alt="Tomer Nahshon">'),
+            text.index("<h2>Bio</h2>"),
+        )
         bio = (
             "<p>I work on machine learning and computer vision, including bioacoustics with Deep Voice. "
             "With Deep Voice, I was on the team that won the jury award and placed second at BioDCASE 2026 "
@@ -23,31 +28,37 @@ class HomepageTest(unittest.TestCase):
         )
         self.assertIn(bio, text)
         self.assertNotIn("This paragraph is a placeholder.", text)
-        contact = (
-            '<p><a href="https://github.com/Z30G0D">GitHub</a> '
-            '<a href="https://www.linkedin.com/in/tomer-nahshon-152030144/">LinkedIn</a></p>'
-        )
-        self.assertIn(contact, text)
-        self.assertLess(text.index(bio), text.index(contact))
-        self.assertIn("<h2>Projects</h2>", text)
+        self.assertIn('<p>Computer vision and algorithm developer<br>習うより慣れ<a href="#note">*</a></p>', text)
+        self.assertNotIn("The Institute", text)
+        self.assertIn('<p id="note">* 習うより慣れ, narau yori nare: practice is better than study.</p>', text)
+        self.assertGreater(text.index('id="note"'), text.index('id="talks"'))
+        self.assertIn('<a href="mailto:tomer@nahshon.net">tomer@nahshon.net</a>', text)
         self.assertIn(
-            '<a href="https://github.com/Z30G0D/japanese_vq_vae">japanese_vq_vae</a>',
+            '<p><a href="https://github.com/Z30G0D">GitHub</a> / '
+            '<a href="https://www.linkedin.com/in/tomer-nahshon-152030144/">LinkedIn</a></p>',
+            text,
+        )
+        self.assertLess(text.index('class="intro"'), text.index(bio))
+        self.assertIn('id="blog"', text)
+        self.assertIn("<h2>Blog</h2>", text)
+        self.assertNotIn("<h2>Projects</h2>", text)
+        self.assertNotIn("<h2>Writing</h2>", text)
+        self.assertIn(
+            '<li><a href="https://github.com/Z30G0D/japanese_vq_vae">japanese_vq_vae</a> rebuilding a 2018 VAE project on handwritten hiragana as a VQ-VAE with a class-conditional transformer prior.</li>',
             text,
         )
         self.assertIn(
-            "<p>rebuilding a 2018 VAE project on handwritten hiragana as a VQ-VAE with a class-conditional transformer prior.</p>",
+            '<li><a href="https://github.com/Z30G0D/chicken_simulator">chicken_simulator</a> an interactive explainer of why salting a chicken breast from height gives even coverage.</li>',
             text,
         )
+        self.assertIn('id="talks"', text)
+        self.assertIn("<h2>Talks</h2>", text)
         self.assertIn(
-            '<a href="https://github.com/Z30G0D/chicken_simulator">chicken_simulator</a>',
+            '<a href="https://biodcase.github.io/workshop2026/">Drawing Boxes in the Deep - Spectrogram Object detection for Antarctic Whale Calls</a>',
             text,
         )
-        self.assertIn(
-            "<p>an interactive explainer of why salting a chicken breast from height gives even coverage.</p>",
-            text,
-        )
-        self.assertIn('id="writing"', text)
-        self.assertIn("<h2>Writing</h2>", text)
+        self.assertIn("<p>poster at the BioDCASE Workshop, 23 Oct 2026.</p>", text)
+        self.assertLess(text.index('id="blog"'), text.index('id="talks"'))
         self.assertIn("<ul>", text)
 
     def test_css(self):
