@@ -64,6 +64,11 @@ img.portrait {
   flex: 0 0 auto;
 }
 
+video {
+  max-width: 100%;
+  height: auto;
+}
+
 figure {
   margin-left: 0;
   margin-right: 0;

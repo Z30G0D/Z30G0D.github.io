@@ -83,6 +83,7 @@ class HomepageTest(unittest.TestCase):
             css,
         )
         self.assertIn("img {\n  max-width: 100%;\n  height: auto;\n}", css)
+        self.assertIn("video {\n  max-width: 100%;\n  height: auto;\n}", css)
 
 
 if __name__ == "__main__":
