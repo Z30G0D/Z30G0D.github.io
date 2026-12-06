@@ -85,6 +85,53 @@ class HomepageTest(unittest.TestCase):
         self.assertIn("img {\n  max-width: 100%;\n  height: auto;\n}", css)
         self.assertIn("video {\n  max-width: 100%;\n  height: auto;\n}", css)
 
+    def test_so101_post(self):
+        index = (ROOT / "index.html").read_text(encoding="utf-8")
+        line = '<li><a href="posts/so-101.html">Building an SO-101</a> 6 Dec 2026</li>'
+        self.assertIn(line, index)
+        self.assertLess(index.index("chicken_simulator"), index.index(line))
+        self.assertLess(index.index(line), index.index("posts/partial-correlation.html"))
+        self.assertIn('href="mailto:tomer@nahshon.net"', index)
+        page = (ROOT / "posts" / "so-101.html").read_text(encoding="utf-8")
+        self.assertIn("<title>Building an SO-101</title>", page)
+        self.assertIn("<h1>Building an SO-101</h1>", page)
+        self.assertIn("<p>6 Dec 2026</p>", page)
+        self.assertIn('href="../css/site.css"', page)
+        self.assertIn('<a href="../index.html">Tomer Nahshon</a>', page)
+        photos = [
+            ("01.jpg", "Printed parts"),
+            ("02.jpg", "Table clamps"),
+            ("03.jpg", "12V power supply"),
+            ("04.jpg", "USB webcam"),
+            ("05.jpg", "Camera board"),
+        ]
+        last = 0
+        for name, caption in photos:
+            needle = f'<img src="../images/so-101/{name}" alt="{caption}"><figcaption>{caption}</figcaption>'
+            self.assertIn(needle, page)
+            self.assertLess(last, page.index(needle))
+            last = page.index(needle)
+            self.assertTrue((ROOT / "images" / "so-101" / name).is_file())
+        videos = [
+            ("phone-2026-08-30.mp4", "Phone clip, 30 Aug 2026"),
+            ("phone-2026-11-08.mp4", "Phone clip, 8 Nov 2026"),
+            ("wrist-teleop.mp4", "Wrist teleop"),
+        ]
+        for name, caption in videos:
+            needle = f'<video controls src="../videos/so-101/{name}"></video><figcaption>{caption}</figcaption>'
+            self.assertIn(needle, page)
+            self.assertLess(last, page.index(needle))
+            last = page.index(needle)
+            self.assertTrue((ROOT / "videos" / "so-101" / name).is_file())
+        self.assertNotIn("autoplay", page)
+        self.assertNotIn("github.com/Z30G0D/ethz-robotics-ml-2026/assets", page)
+        self.assertIn('href="https://huggingface.co/docs/lerobot/so101"', page)
+        self.assertIn('href="https://github.com/Z30G0D/ethz-robotics-ml-2026"', page)
+        self.assertIn('href="https://github.com/Z30G0D/ethz-robotics-ml-2026-notes"', page)
+        self.assertIn('href="https://cvg.ethz.ch/lectures/Robot-Learning/"', page)
+        self.assertIn("<p>For comments: zeogod@gmail.com</p>", page)
+        self.assertNotIn("Homework 1", page)
+
 
 if __name__ == "__main__":
     unittest.main()
