@@ -44,11 +44,11 @@ class HomepageTest(unittest.TestCase):
         self.assertNotIn("<h2>Projects</h2>", text)
         self.assertNotIn("<h2>Writing</h2>", text)
         self.assertIn(
-            '<li><a href="https://github.com/Z30G0D/japanese_vq_vae">japanese_vq_vae</a> rebuilding a 2018 VAE project on handwritten hiragana as a VQ-VAE with a class-conditional transformer prior.</li>',
+            '<li><a href="https://github.com/Z30G0D/japanese_vq_vae">japanese_vq_vae</a> rebuilding a 2018 VAE project on handwritten hiragana as a VQ-VAE with a class-conditional transformer prior. 9 Nov 2026</li>',
             text,
         )
         self.assertIn(
-            '<li><a href="https://github.com/Z30G0D/chicken_simulator">chicken_simulator</a> an interactive explainer of why salting a chicken breast from height gives even coverage.</li>',
+            '<li><a href="https://github.com/Z30G0D/chicken_simulator">chicken_simulator</a> an interactive explainer of why salting a chicken breast from height gives even coverage. 22 Jun 2026</li>',
             text,
         )
         self.assertIn('id="talks"', text)
@@ -89,8 +89,9 @@ class HomepageTest(unittest.TestCase):
         index = (ROOT / "index.html").read_text(encoding="utf-8")
         line = '<li><a href="posts/so-101.html">Building an SO-101</a> 6 Dec 2026</li>'
         self.assertIn(line, index)
-        self.assertLess(index.index("chicken_simulator"), index.index(line))
-        self.assertLess(index.index(line), index.index("posts/partial-correlation.html"))
+        self.assertLess(index.index(line), index.index("japanese_vq_vae"))
+        self.assertLess(index.index("japanese_vq_vae"), index.index("chicken_simulator"))
+        self.assertLess(index.index("chicken_simulator"), index.index("posts/partial-correlation.html"))
         self.assertIn('href="mailto:tomer@nahshon.net"', index)
         page = (ROOT / "posts" / "so-101.html").read_text(encoding="utf-8")
         self.assertIn("<title>Building an SO-101</title>", page)
@@ -112,18 +113,18 @@ class HomepageTest(unittest.TestCase):
             self.assertLess(last, page.index(needle))
             last = page.index(needle)
             self.assertTrue((ROOT / "images" / "so-101" / name).is_file())
-        videos = [
-            ("phone-2026-08-30.mp4", "Phone clip, 30 Aug 2026"),
-            ("phone-2026-11-08.mp4", "Phone clip, 8 Nov 2026"),
-            ("wrist-teleop.mp4", "Wrist teleop"),
+        stills = [
+            ("06.jpg", "Phone clip, 30 Aug 2026"),
+            ("07.jpg", "Phone clip, 8 Nov 2026"),
+            ("08.jpg", "Wrist teleop"),
         ]
-        for name, caption in videos:
-            needle = f'<video controls src="../videos/so-101/{name}"></video><figcaption>{caption}</figcaption>'
+        for name, caption in stills:
+            needle = f'<img src="../images/so-101/{name}" alt="{caption}"><figcaption>{caption}</figcaption>'
             self.assertIn(needle, page)
             self.assertLess(last, page.index(needle))
             last = page.index(needle)
-            self.assertTrue((ROOT / "videos" / "so-101" / name).is_file())
-        self.assertNotIn("autoplay", page)
+            self.assertTrue((ROOT / "images" / "so-101" / name).is_file())
+        self.assertNotIn("<video", page)
         self.assertNotIn("github.com/Z30G0D/ethz-robotics-ml-2026/assets", page)
         self.assertIn('href="https://huggingface.co/docs/lerobot/so101"', page)
         self.assertIn('href="https://github.com/Z30G0D/ethz-robotics-ml-2026"', page)
@@ -131,6 +132,34 @@ class HomepageTest(unittest.TestCase):
         self.assertIn('href="https://cvg.ethz.ch/lectures/Robot-Learning/"', page)
         self.assertIn("<p>For comments: zeogod@gmail.com</p>", page)
         self.assertNotIn("Homework 1", page)
+
+    def test_gaussian_splatting_post(self):
+        index = (ROOT / "index.html").read_text(encoding="utf-8")
+        line = '<li><a href="posts/gaussian-splatting.html">Gaussian splatting</a> May 2024</li>'
+        self.assertIn(line, index)
+        self.assertLess(index.index("chicken_simulator"), index.index(line))
+        self.assertLess(index.index(line), index.index("posts/partial-correlation.html"))
+        page = (ROOT / "posts" / "gaussian-splatting.html").read_text(encoding="utf-8")
+        self.assertIn("<title>Gaussian splatting</title>", page)
+        self.assertIn("<h1>Gaussian splatting</h1>", page)
+        self.assertIn("<p>May 2024</p>", page)
+        self.assertIn("I went to Japan — my fourth time, not that I'm counting — and filmed this lantern, a 灯篭 (tōrō), in Nara.", page)
+        self.assertIn('href="https://github.com/graphdeco-inria/gaussian-splatting"', page)
+        self.assertIn('href="https://github.com/Z30G0D/gaussian-splatting"', page)
+        self.assertIn("It could be better, but I'm happy with the result.", page)
+        videos = [
+            ("shortest-clip.mp4", "The clip"),
+            ("point-cloud.mp4", "Point cloud"),
+        ]
+        last = 0
+        for name, caption in videos:
+            needle = f'<video controls src="../videos/gaussian-splatting/{name}"></video><figcaption>{caption}</figcaption>'
+            self.assertIn(needle, page)
+            self.assertLess(last, page.index(needle))
+            last = page.index(needle)
+            self.assertTrue((ROOT / "videos" / "gaussian-splatting" / name).is_file())
+        self.assertNotIn("autoplay", page)
+        self.assertIn("<p>For comments: zeogod@gmail.com</p>", page)
 
 
 if __name__ == "__main__":
