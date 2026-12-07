@@ -51,13 +51,24 @@ class HomepageTest(unittest.TestCase):
             '<li><a href="https://github.com/Z30G0D/chicken_simulator">chicken_simulator</a> an interactive explainer of why salting a chicken breast from height gives even coverage. 22 Jun 2026</li>',
             text,
         )
+        self.assertIn(
+            '<p>Noam Bressler, Michael Faran, Amit Galor, Michael Moshe Michelashvili, Tomer Nachshon, and Noa Weiss. <a href="https://arxiv.org/abs/2311.04343">Soundbay: Deep Learning Framework for Marine Mammals and Bioacoustic Research</a>. arXiv:2311.04343, 2023.</p>',
+            text,
+        )
         self.assertIn('id="talks"', text)
-        self.assertIn("<h2>Talks</h2>", text)
+        self.assertIn("<h2>Talks and articles</h2>", text)
+        self.assertLess(text.index('id="talks"'), text.index("arxiv.org/abs/2311.04343"))
+        self.assertLess(text.index("arxiv.org/abs/2311.04343"), text.index('id="note"'))
         self.assertIn(
             '<a href="https://biodcase.github.io/workshop2026/">Drawing Boxes in the Deep - Spectrogram Object detection for Antarctic Whale Calls</a>',
             text,
         )
         self.assertIn("<p>poster at the BioDCASE Workshop, 23 Oct 2026.</p>", text)
+        self.assertIn(
+            '<p>With Deep Voice we placed second overall and won the jury award for the technical report. <a href="https://biodcase.github.io/challenge2026/task2-results">Task 2 results</a>.</p>',
+            text,
+        )
+        self.assertLess(text.index('id="talks"'), text.index("challenge2026/task2-results"))
         self.assertLess(text.index('id="blog"'), text.index('id="talks"'))
         self.assertIn("<ul>", text)
 
