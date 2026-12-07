@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DiffusionBlocks</title>
+  <link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+  <header>
+    <a href="../index.html">Tomer Nahshon</a>
+    <a href="https://github.com/Z30G0D">GitHub</a>
+  </header>
+  <main>
+    <h1>DiffusionBlocks</h1>
+    <p>2 Jun 2026</p>
+    <article>
+<p>I came across a new paper on Twitter. The idea is elegant, and if it really applies to large models on heavy infrastructure, it is too interesting not to share.</p>
+<p>Sakana published a new way to train deep networks: <a href="https://arxiv.org/abs/2506.14202">DiffusionBlocks: Block-wise Neural Network Training via Diffusion Interpretation</a>.</p>
+<p>As usual, the background: current architectures have so many parameters that you cannot keep the whole network on the GPU for training or inference. The memory blows up.</p>
+<p>The idea is simple. Split the network into blocks, and train one block at a time.</p>
+<p>The trick is to treat each block like a denoiser in a diffusion model. The input still goes through the network for every block, but the noise level changes. Blocks at the start get stronger noise, and blocks further down get weaker noise.</p>
+<figure><img src="../images/diffusion-blocks/01.png" alt="A standard network beside DiffusionBlocks, with stronger noise at the first blocks"><figcaption>A standard network needs backpropagation through every layer. DiffusionBlocks trains each block on its own noise range.</figcaption></figure>
+<p>After each block is trained on its own, inference behaves like the skip connections in a ResNet. Each block, in order, removes some of the noise, and that result is added to the output. Instead of</p>
+<p>z<sub>i+1</sub> = z<sub>i</sub> + f(z<sub>i</sub>)</p>
+<p>we use</p>
+<p>z<sub>i+1</sub> = z<sub>i</sub> + (Δσ<sub>i</sub> / σ<sub>i−1</sub>) f(z<sub>i</sub>)</p>
+<p>In the first equation, f stands for abstract features. In the second, it stands for the update that cleans the noise. The sigmas are the size of the Euler step in the diffusion model.</p>
+<p>Instead of learning a latent space directly from one training layer to the next, each block learns to remove noise on its own. That is still a way to build a latent space.</p>
+<figure><img src="../images/diffusion-blocks/02.png" alt="Training and inference steps for a standard network and for DiffusionBlocks"><figcaption>Training and inference, for a standard network and for DiffusionBlocks.</figcaption></figure>
+<p>I tried this on a small MLP for MNIST: six layers, each of width 256. Memory use falls as the number of blocks rises. More blocks means less memory and higher accuracy, at the cost of a longer training time.</p>
+<figure><img src="../images/diffusion-blocks/03.png" alt="Accuracy rising and activation memory falling as the number of blocks grows"><figcaption>On the MNIST MLP, accuracy rises and per-step memory falls as the number of blocks grows.</figcaption></figure>
+<p>The toy example is in <a href="https://github.com/Z30G0D/DiffusionBlocks/tree/main/mini_example">mini_example</a>. The agent did about 90% of the work.</p>
+<p>For comments: zeogod@gmail.com</p>
+    </article>
+  </main>
+</body>
+</html>

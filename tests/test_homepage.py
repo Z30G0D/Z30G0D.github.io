@@ -148,7 +148,8 @@ class HomepageTest(unittest.TestCase):
         index = (ROOT / "index.html").read_text(encoding="utf-8")
         line = '<li><a href="posts/gaussian-splatting.html">Gaussian splatting</a> May 2024</li>'
         self.assertIn(line, index)
-        self.assertLess(index.index("chicken_simulator"), index.index(line))
+        self.assertLess(index.index("chicken_simulator"), index.index("posts/diffusion-blocks.html"))
+        self.assertLess(index.index("posts/diffusion-blocks.html"), index.index(line))
         self.assertLess(index.index(line), index.index("posts/partial-correlation.html"))
         page = (ROOT / "posts" / "gaussian-splatting.html").read_text(encoding="utf-8")
         self.assertIn("<title>Gaussian splatting</title>", page)
@@ -170,6 +171,34 @@ class HomepageTest(unittest.TestCase):
             last = page.index(needle)
             self.assertTrue((ROOT / "videos" / "gaussian-splatting" / name).is_file())
         self.assertNotIn("autoplay", page)
+        self.assertIn("<p>For comments: zeogod@gmail.com</p>", page)
+
+    def test_diffusion_blocks_post(self):
+        index = (ROOT / "index.html").read_text(encoding="utf-8")
+        line = '<li><a href="posts/diffusion-blocks.html">DiffusionBlocks</a> 2 Jun 2026</li>'
+        self.assertIn(line, index)
+        self.assertLess(index.index("chicken_simulator"), index.index(line))
+        self.assertLess(index.index(line), index.index("posts/gaussian-splatting.html"))
+        page = (ROOT / "posts" / "diffusion-blocks.html").read_text(encoding="utf-8")
+        self.assertIn("<title>DiffusionBlocks</title>", page)
+        self.assertIn("<h1>DiffusionBlocks</h1>", page)
+        self.assertIn("<p>2 Jun 2026</p>", page)
+        self.assertIn('href="https://arxiv.org/abs/2506.14202"', page)
+        self.assertIn('href="https://github.com/Z30G0D/DiffusionBlocks/tree/main/mini_example"', page)
+        self.assertIn("The agent did about 90% of the work.", page)
+        figures = [
+            ("01.png", "A standard network needs backpropagation through every layer. DiffusionBlocks trains each block on its own noise range."),
+            ("02.png", "Training and inference, for a standard network and for DiffusionBlocks."),
+            ("03.png", "On the MNIST MLP, accuracy rises and per-step memory falls as the number of blocks grows."),
+        ]
+        last = 0
+        for name, caption in figures:
+            needle = f'<img src="../images/diffusion-blocks/{name}" alt="'
+            self.assertIn(needle, page)
+            self.assertIn(f"<figcaption>{caption}</figcaption>", page)
+            self.assertLess(last, page.index(needle))
+            last = page.index(needle)
+            self.assertTrue((ROOT / "images" / "diffusion-blocks" / name).is_file())
         self.assertIn("<p>For comments: zeogod@gmail.com</p>", page)
 
 
